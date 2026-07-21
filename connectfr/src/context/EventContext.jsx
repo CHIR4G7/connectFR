@@ -1,7 +1,13 @@
 import { createContext, useContext, useState, useCallback } from 'react'
 import { mockEvent, mockUser, mockQuestions, mockMatches } from '../data/mockData'
+import { supabase } from '../lib/supabaseClient'
+import { useAuth } from './AuthContext'
 
 const EventContext = createContext(null)
+// Only the AI/compute endpoints (content upload+ingest, RAG query/answer,
+// match/introduction generation, profile generation) still live on the
+// FastAPI backend — plain event/attendee CRUD below talks to Supabase
+// directly instead. See backend2/docs/api.md for the current split.
 const BACKEND_URL = 'http://localhost:8000/api'
 
 async function apiRequest(path, options = {}) {
@@ -27,6 +33,9 @@ async function apiRequest(path, options = {}) {
   return payload?.data ?? payload
 }
 
+// Accepts either Supabase's raw column shape (title, event_code, created_at)
+// or the older camelCase shape some AI endpoints still return, and folds
+// both into one normalized shape the pages render.
 function normalizeEvent(event) {
   if (!event) return null
   return {
@@ -35,11 +44,11 @@ function normalizeEvent(event) {
     name: event.title ?? event.name,
     title: event.title ?? event.name,
     description: event.description ?? '',
-    code: event.eventCode ?? event.code,
-    eventCode: event.eventCode ?? event.code,
+    code: event.event_code ?? event.eventCode ?? event.code,
+    eventCode: event.event_code ?? event.eventCode ?? event.code,
     qrCodeUrl: event.qrCodeUrl ?? null,
     content: event.content ?? event.contents ?? [],
-    createdAt: event.createdAt ?? new Date().toISOString()
+    createdAt: event.created_at ?? event.createdAt ?? new Date().toISOString()
   }
 }
 
@@ -82,36 +91,45 @@ function normalizeQuestion(question) {
 }
 
 export function EventProvider({ children }) {
+  const { user, profile } = useAuth()
   const [currentEvent, setCurrentEvent] = useState(null)
   const [currentUser, setCurrentUser] = useState(null)
   const [events, setEvents] = useState([])
   const [questions, setQuestions] = useState([])
   const [matches, setMatches] = useState([])
 
+  // Event create/list/join are now plain Supabase reads/writes, enforced by
+  // RLS (see supabase/schema) — not the FastAPI backend, which no longer
+  // has these routes at all.
   const createEvent = useCallback(async (name, description) => {
-    const created = await apiRequest('/events', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: name,
-        description
-      })
-    })
+    const { data, error } = await supabase
+      .from('events')
+      .insert({ title: name, description })
+      .select()
+      .single()
 
-    const eventDetails = await apiRequest(`/events/events/${created.eventId}`)
-    const normalizedEvent = normalizeEvent(eventDetails)
+    if (error) {
+      // RLS silently returns "no rows" rather than a permissions error for
+      // insert-with-check failures, so a null row here almost always means
+      // "you're not an admin", not a network problem.
+      throw new Error(error.message || 'Unable to create event (admin access required)')
+    }
 
+    const normalizedEvent = normalizeEvent(data)
     setEvents((prev) => [...prev, normalizedEvent])
     setCurrentEvent(normalizedEvent)
     return normalizedEvent
   }, [])
 
   const listEvents = useCallback(async () => {
-    // backend exposes GET /api/events/events
-    const eventList = await apiRequest('/events/events')
-    const normalizedEvents = Array.isArray(eventList)
-      ? eventList.map((event) => normalizeEvent(event))
-      : []
+    const { data, error } = await supabase
+      .from('events')
+      .select('*')
+      .order('created_at', { ascending: false })
 
+    if (error) throw new Error(error.message || 'Unable to load events')
+
+    const normalizedEvents = (data ?? []).map((event) => normalizeEvent(event))
     setEvents(normalizedEvents)
     return normalizedEvents
   }, [])
@@ -226,32 +244,65 @@ export function EventProvider({ children }) {
     return uploadedDocument
   }, [])
 
-  const joinEvent = useCallback(async (code, name, role, interests) => {
-    const eventDetails = await apiRequest(`/events/code/${code}`)
-    const normalizedEvent = normalizeEvent(eventDetails)
+  // Joining is now: look up the event by code, then insert (or reuse) an
+  // event_participants row for the *already signed-in* user — name/role/
+  // interests are no longer collected here, they live on the profile from
+  // signup. RLS requires the caller to be authenticated with role
+  // student/speaker (or admin) for the insert to succeed.
+  const joinEvent = useCallback(async (code) => {
+    if (!user?.id) {
+      throw new Error('You must be signed in to join an event')
+    }
 
-    const attendee = await apiRequest('/attendees', {
-      method: 'POST',
-      body: JSON.stringify({
-        eventCode: code,
-        name,
-        email: `${name.toLowerCase().replace(/\s+/g, '.')}@eventiq.demo`,
-        role,
-        interests
-      })
-    })
+    const { data: eventRow, error: eventError } = await supabase
+      .from('events')
+      .select('*')
+      .eq('event_code', code)
+      .single()
+
+    if (eventError || !eventRow) {
+      throw new Error('Event not found — check the code and try again')
+    }
+
+    const normalizedEvent = normalizeEvent(eventRow)
+
+    let participant
+    const { data: inserted, error: insertError } = await supabase
+      .from('event_participants')
+      .insert({ event_id: eventRow.id, user_id: user.id })
+      .select()
+      .single()
+
+    if (insertError) {
+      // 23505 = unique_violation -> already joined this event, not a real error
+      if (insertError.code === '23505') {
+        const { data: existing, error: existingError } = await supabase
+          .from('event_participants')
+          .select('*')
+          .eq('event_id', eventRow.id)
+          .eq('user_id', user.id)
+          .single()
+
+        if (existingError || !existing) {
+          throw new Error(insertError.message || 'Unable to join event')
+        }
+        participant = existing
+      } else {
+        throw new Error(insertError.message || 'Unable to join event')
+      }
+    } else {
+      participant = inserted
+    }
 
     const normalizedUser = {
       ...mockUser,
-      id: attendee.attendeeId,
-      attendeeId: attendee.attendeeId,
-      userId: attendee.userId,
-      name,
-      role,
-      interests: interests.split(',').map((item) => item.trim()).filter(Boolean)
+      id: participant.id,
+      attendeeId: participant.id,
+      userId: user.id,
+      name: profile?.full_name || mockUser.name,
+      role: profile?.role || mockUser.role,
+      interests: Array.isArray(profile?.interests) ? profile.interests : []
     }
-
-    window.localStorage.setItem('eventiqUserId', attendee.userId)
 
     setCurrentEvent(normalizedEvent)
     setCurrentUser(normalizedUser)
@@ -260,7 +311,7 @@ export function EventProvider({ children }) {
       event: normalizedEvent,
       user: normalizedUser
     }
-  }, [])
+  }, [user, profile])
 
   const addQuestion = useCallback(async (text) => {
     if (!currentEvent?.id) {

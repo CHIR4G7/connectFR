@@ -1,14 +1,35 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { LogOut, Menu, User, X } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 
 export default function Layout({ children }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  const { isAuthenticated, profile, isAdmin, signOut } = useAuth()
 
   useEffect(() => {
     setIsMenuOpen(false)
+    setIsUserMenuOpen(false)
   }, [location])
+
+  const handleSignOut = async () => {
+    await signOut()
+    navigate('/')
+  }
+
+  // Everyone gets Events/Join/Profile/Matches; Create Event only shows for
+  // admins, matching the RLS design where only admins can create events.
+  const navLinks = [
+    { to: '/', label: 'Home' },
+    ...(isAuthenticated ? [{ to: '/events', label: 'Events' }] : []),
+    ...(isAdmin ? [{ to: '/create-event', label: 'Create Event' }] : []),
+    ...(isAuthenticated ? [{ to: '/join', label: 'Join Event' }] : []),
+    ...(isAuthenticated ? [{ to: '/profile', label: 'AI Profile' }] : []),
+    ...(isAuthenticated ? [{ to: '/matches', label: 'Matches' }] : []),
+  ]
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -20,29 +41,68 @@ export default function Layout({ children }) {
             </div>
             <span className="font-bold text-xl text-text-primary">EventIQ</span>
           </Link>
-          
+
           <nav className="hidden md:flex items-center gap-6">
-            <Link to="/" className="text-text-secondary hover:text-text-primary transition-colors font-medium">
-              Home
-            </Link>
-            <Link to="/events" className="text-text-secondary hover:text-text-primary transition-colors font-medium">
-              Events
-            </Link>
-            <Link to="/create-event" className="text-text-secondary hover:text-text-primary transition-colors font-medium">
-              Create Event
-            </Link>
-            <Link to="/join" className="text-text-secondary hover:text-text-primary transition-colors font-medium">
-              Join Event
-            </Link>
-            <Link to="/profile" className="text-text-secondary hover:text-text-primary transition-colors font-medium">
-              AI Profile
-            </Link>
-            <Link to="/matches" className="text-text-secondary hover:text-text-primary transition-colors font-medium">
-              Matches
-            </Link>
+            {navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="text-text-secondary hover:text-text-primary transition-colors font-medium"
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
 
-          <button 
+          <div className="hidden md:flex items-center gap-4">
+            {isAuthenticated ? (
+              <div className="relative">
+                <button
+                  onClick={() => setIsUserMenuOpen((open) => !open)}
+                  className="flex items-center gap-2 px-3 h-10 rounded-lg bg-elevated hover:bg-border transition-colors"
+                >
+                  <User className="w-4 h-4 text-text-secondary" />
+                  <span className="text-sm font-medium text-text-primary">
+                    {profile?.full_name || 'Account'}
+                  </span>
+                  {profile?.role && (
+                    <span className="text-xs capitalize text-text-secondary">
+                      ({profile.role})
+                    </span>
+                  )}
+                </button>
+
+                {isUserMenuOpen && (
+                  <div className="absolute right-0 top-12 w-48 bg-surface border border-border rounded-lg shadow-lg py-2 animate-fade-in">
+                    <button
+                      onClick={handleSignOut}
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-text-primary hover:bg-elevated transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-text-secondary hover:text-text-primary transition-colors font-medium"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/signup"
+                  className="px-4 h-10 rounded-lg bg-primary hover:bg-primary-hover text-white font-medium flex items-center transition-colors"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
+          </div>
+
+          <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             className="md:hidden w-10 h-10 rounded-lg bg-elevated flex items-center justify-center hover:bg-border transition-colors"
           >
@@ -57,24 +117,33 @@ export default function Layout({ children }) {
         {isMenuOpen && (
           <nav className="md:hidden absolute top-16 left-0 right-0 bg-surface border-b border-border shadow-lg animate-fade-in">
             <div className="max-w-[480px] mx-auto px-4 py-4 space-y-1">
-              <Link to="/" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
-                Home
-              </Link>
-              <Link to="/events" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
-                Events
-              </Link>
-              <Link to="/create-event" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
-                Create Event
-              </Link>
-              <Link to="/join" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
-                Join Event
-              </Link>
-              <Link to="/profile" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
-                AI Profile
-              </Link>
-              <Link to="/matches" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
-                Matches
-              </Link>
+              {navLinks.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium"
+                >
+                  {link.label}
+                </Link>
+              ))}
+
+              {isAuthenticated ? (
+                <button
+                  onClick={handleSignOut}
+                  className="w-full text-left px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium"
+                >
+                  Sign Out ({profile?.full_name || 'Account'})
+                </button>
+              ) : (
+                <>
+                  <Link to="/login" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
+                    Sign In
+                  </Link>
+                  <Link to="/signup" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
+                    Sign Up
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         )}
