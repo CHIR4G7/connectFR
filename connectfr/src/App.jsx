@@ -1,17 +1,17 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { EventProvider } from './context/EventContext'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
-import LandingPage from './pages/LandingPage'
+import HomeRoute from './components/HomeRoute'
 import Login from './pages/auth/Login'
 import SignUp from './pages/auth/SignUp'
 import CreateEvent from './pages/CreateEvent'
 import EventDashboard from './pages/EventDashboard'
-import JoinEvent from './pages/JoinEvent'
+import EventDetail from './pages/EventDetail'
 import AttendeeHome from './pages/AttendeeHome'
 import AskQuestion from './pages/AskQuestion'
-import AIProfile from './pages/AIProfile'
+import CompleteProfile from './pages/CompleteProfile'
 import MatchResults from './pages/MatchResults'
 import IntroductionGenerator from './pages/IntroductionGenerator'
 import SpeakerAssistant from './pages/SpeakerAssistant'
@@ -26,8 +26,9 @@ function App() {
         <BrowserRouter>
           <Layout>
             <Routes>
-              {/* Public */}
-              <Route path="/" element={<LandingPage />} />
+              {/* Public for signed-out visitors; redirects to /events for
+                  signed-in users — see HomeRoute. */}
+              <Route path="/" element={<HomeRoute />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<SignUp />} />
 
@@ -77,10 +78,10 @@ function App() {
                 }
               />
               <Route
-                path="/join"
+                path="/events/:eventId/details"
                 element={
                   <ProtectedRoute>
-                    <JoinEvent />
+                    <EventDetail />
                   </ProtectedRoute>
                 }
               />
@@ -100,11 +101,15 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              {/* AI-generated profile summary depended on old backend routes
+                  that no longer exist (see backend2) — removed rather than
+                  left as a broken page. Redirect covers old bookmarks/links. */}
+              <Route path="/profile" element={<Navigate to="/profile/complete" replace />} />
               <Route
-                path="/profile"
+                path="/profile/complete"
                 element={
                   <ProtectedRoute>
-                    <AIProfile />
+                    <CompleteProfile />
                   </ProtectedRoute>
                 }
               />

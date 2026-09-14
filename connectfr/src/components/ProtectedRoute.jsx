@@ -11,10 +11,26 @@ import { useAuth } from '../context/AuthContext'
  * This is a client-side convenience (better UX than a page that just fails
  * every request) — the real enforcement is always the RLS policies in
  * supabase/schema, so there's no security issue if someone bypasses this.
+ *
+ * DEV-ONLY BYPASS: set VITE_SKIP_AUTH=true in connectfr/.env (gitignored,
+ * local-only) to stop redirecting to /login while developing. `import.meta.env.DEV`
+ * is false in a production build regardless of that flag, so this can't ship
+ * live even if someone forgets to unset it. It only skips the redirect —
+ * pages still call Supabase with whatever session you actually have (or
+ * none), so anything gated by RLS (most real data) will still come back
+ * empty/erroring unless you're genuinely logged in. For working data during
+ * dev, log in with one of the seeded accounts from scripts/seed-fake-users.js
+ * instead of relying on this.
  */
+const SKIP_AUTH = import.meta.env.DEV && import.meta.env.VITE_SKIP_AUTH === 'true'
+
 export default function ProtectedRoute({ children, allowedRoles }) {
   const { isAuthenticated, initializing, profile, profileLoading } = useAuth()
   const location = useLocation()
+
+  if (SKIP_AUTH) {
+    return children
+  }
 
   if (initializing || (isAuthenticated && profileLoading && !profile)) {
     return (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, Menu, User, X } from 'lucide-react'
+import { LogOut, Menu, User, UserCog, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export default function Layout({ children }) {
@@ -20,14 +20,16 @@ export default function Layout({ children }) {
     navigate('/')
   }
 
-  // Everyone gets Events/Join/Profile/Matches; Create Event only shows for
-  // admins, matching the RLS design where only admins can create events.
+  // "Home" is / — the marketing page signed out, or a redirect straight to
+  // /events (all events, with search) signed in (see HomeRoute), so it
+  // already covers what a separate "Events" link would. Create Event only
+  // shows for admins, matching the RLS design where only admins can create
+  // events. Profile access lives in the account dropdown (next to Sign
+  // Out), not here — it's a once-at-signup, edit-occasionally action, not
+  // primary nav.
   const navLinks = [
     { to: '/', label: 'Home' },
-    ...(isAuthenticated ? [{ to: '/events', label: 'Events' }] : []),
     ...(isAdmin ? [{ to: '/create-event', label: 'Create Event' }] : []),
-    ...(isAuthenticated ? [{ to: '/join', label: 'Join Event' }] : []),
-    ...(isAuthenticated ? [{ to: '/profile', label: 'AI Profile' }] : []),
     ...(isAuthenticated ? [{ to: '/matches', label: 'Matches' }] : []),
   ]
 
@@ -74,6 +76,14 @@ export default function Layout({ children }) {
 
                 {isUserMenuOpen && (
                   <div className="absolute right-0 top-12 w-48 bg-surface border border-border rounded-lg shadow-lg py-2 animate-fade-in">
+                    <Link
+                      to="/profile/complete"
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-text-primary hover:bg-elevated transition-colors"
+                    >
+                      <UserCog className="w-4 h-4" />
+                      My Profile
+                    </Link>
+                    <div className="my-1 border-t border-border" />
                     <button
                       onClick={handleSignOut}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-text-primary hover:bg-elevated transition-colors"
@@ -128,12 +138,20 @@ export default function Layout({ children }) {
               ))}
 
               {isAuthenticated ? (
-                <button
-                  onClick={handleSignOut}
-                  className="w-full text-left px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium"
-                >
-                  Sign Out ({profile?.full_name || 'Account'})
-                </button>
+                <>
+                  <Link
+                    to="/profile/complete"
+                    className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium"
+                  >
+                    My Profile
+                  </Link>
+                  <button
+                    onClick={handleSignOut}
+                    className="w-full text-left px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium"
+                  >
+                    Sign Out ({profile?.full_name || 'Account'})
+                  </button>
+                </>
               ) : (
                 <>
                   <Link to="/login" className="block px-4 py-3 rounded-lg hover:bg-elevated transition-colors text-text-primary font-medium">
@@ -153,13 +171,16 @@ export default function Layout({ children }) {
         {children}
       </main>
 
-      <footer className="bg-surface border-t border-border py-8 mt-auto">
-        <div className="max-w-[1200px] mx-auto px-6 text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
-            EventIQ Demo
-          </span>
-        </div>
-      </footer>
+      {location.pathname !== '/signup' && (
+        // <footer className="bg-surface border-t border-border py-8 mt-auto">
+        //   <div className="max-w-[1200px] mx-auto px-6 text-center">
+        //     <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
+        //       EventIQ Demo
+        //     </span>
+        //   </div>
+        // </footer>
+        <></>
+      )}
     </div>
   )
 }

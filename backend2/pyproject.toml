@@ -1,0 +1,22 @@
+[project]
+name = "backend2"
+version = "0.1.0"
+description = "This is the AI Backend Of Connect FR."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi[standard]>=0.139.2",
+    "httpx>=0.28.1",
+    "pyjwt>=2.10.1",
+    "uvicorn>=0.51.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

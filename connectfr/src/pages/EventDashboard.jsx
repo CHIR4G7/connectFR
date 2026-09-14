@@ -15,7 +15,7 @@ export default function EventDashboard() {
   const [showQR, setShowQR] = useState(false)
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/join?code=${event.code}`)
+    navigator.clipboard.writeText(`${window.location.origin}/events/${event.id}/details`)
   }
 
   return (
@@ -48,7 +48,7 @@ export default function EventDashboard() {
 
           {showQR && (
             <div className="flex justify-center pt-4 animate-fade-in">
-              <QRCode value={`${window.location.origin}/join?code=${event.code}`} size={200} />
+              <QRCode value={`${window.location.origin}/events/${event.id}/details`} size={200} />
             </div>
           )}
         </Card>

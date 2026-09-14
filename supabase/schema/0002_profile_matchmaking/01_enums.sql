@@ -1,0 +1,11 @@
+-- ============================================================================
+-- 01. New enum for this migration.
+--
+-- profile_attendee_type is deliberately separate from app_role: app_role
+-- governs *permissions* (can this account create events / upload content),
+-- while attendee_type captures "what kind of person is this" for
+-- matchmaking — a plain fact about the user, not a capability grant. Keeping
+-- them apart means a role change never has to reason about attendee_type
+-- (or vice versa).
+-- ============================================================================
+create type profile_attendee_type as enum ('student', 'professional');

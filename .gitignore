@@ -1,0 +1,55 @@
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.seed.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.seed.example
+
+# Node / frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+**/coverage/
+.vite/
+**/.vite/
+
+# Python / backend
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
+.tox/
+**/.tox/
+.venv/
+**/.venv/
+venv/
+**/venv/
+env/
+**/env/
+.coverage
+htmlcov/
+**/htmlcov/
+
+# Supabase local state
+supabase/.temp/
+supabase/**/.temp/
+supabase/.branches/
+supabase/.cache/
+
+# OS / editor
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/

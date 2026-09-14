@@ -8,6 +8,13 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Scales every rem-based Tailwind text-* utility down proportionally
+     (16px -> 14px base) instead of hand-editing size classes on every
+     page — the app's type scale was uniformly too large. */
+  font-size: 87.5%;
+}
+
 body {
   font-family: 'Inter', system-ui, sans-serif;
   background-color: #F3F2EF;

@@ -41,3 +41,14 @@ site_url = "http://127.0.0.1:5173"
 additional_redirect_urls = ["http://localhost:5173"]
 jwt_expiry = 3600
 enable_signup = true
+
+# Local-dev-only stub — only takes effect under `supabase start`.
+# The actual hosted project (VITE_SUPABASE_URL) needs Google configured
+# separately in the Supabase dashboard: Authentication -> Providers ->
+# Google, with a real Client ID/Secret from Google Cloud Console. Nothing
+# here does that for you.
+[auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
+redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"

@@ -72,7 +72,23 @@ export function AuthProvider({ children }) {
   // role picker only ever offers 'student' or 'speaker' — nobody can
   // self-register as admin, the handle_new_user trigger silently downgrades
   // any 'admin' request to 'student' server-side regardless of what's sent.
-  const signUp = useCallback(async ({ email, password, fullName, role }) => {
+  //
+  // attendeeType/college/company/yearsOfExperience/interests are optional
+  // matchmaking fields (see supabase/schema/0002_profile_matchmaking) — the
+  // handle_new_user trigger reads them from this same metadata object.
+  // auth_provider is NOT sent here: it's derived server-side from Supabase
+  // Auth's own raw_app_meta_data, not client input.
+  const signUp = useCallback(async ({
+    email,
+    password,
+    fullName,
+    role,
+    attendeeType,
+    college,
+    company,
+    yearsOfExperience,
+    interests,
+  }) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -80,6 +96,12 @@ export function AuthProvider({ children }) {
         data: {
           full_name: fullName,
           role,
+          attendee_type: attendeeType || null,
+          college: college || null,
+          company: company || null,
+          years_of_experience: yearsOfExperience || null,
+          interests: interests ?? [],
+          raw_interests: (interests ?? []).join(', '),
         },
       },
     })
@@ -107,6 +129,28 @@ export function AuthProvider({ children }) {
     return data
   }, [loadProfile])
 
+  // Works for both "log in" and "sign up" — Supabase Auth doesn't
+  // distinguish the two for OAuth (an unrecognized Google account is
+  // created on the fly, same as email signUp; a known one just signs in).
+  // handle_new_user() still runs either way and defaults role to 'student'
+  // with no attendee_type/college/company/interests, since none of that can
+  // come from Google — those stay editable later via the profile.
+  //
+  // This redirects the whole page to Google immediately (no session to
+  // return here); onAuthStateChange picks up the session once the browser
+  // comes back to `redirectTo`. Requires the Google provider to actually be
+  // configured in the Supabase dashboard (Authentication -> Providers) with
+  // real Google Cloud OAuth credentials — this call will error if it isn't.
+  const signInWithGoogle = useCallback(async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/events`,
+      },
+    })
+    if (error) throw error
+  }, [])
+
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
@@ -132,6 +176,7 @@ export function AuthProvider({ children }) {
     isStudent: profile?.role === 'student',
     signUp,
     signIn,
+    signInWithGoogle,
     signOut,
     refreshProfile,
   }

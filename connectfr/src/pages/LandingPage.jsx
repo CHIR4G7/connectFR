@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarDays, Users, Zap } from 'lucide-react'
+import { CalendarDays, Zap } from 'lucide-react'
 import Button from '../components/Button'
 
 export default function LandingPage() {
@@ -33,13 +33,6 @@ export default function LandingPage() {
             </Button>
           </Link>
           
-          <Link to="/join" className="inline-block">
-            <Button variant="secondary" size="lg" className="px-12">
-              <Users className="w-5 h-5" />
-              Join Event
-            </Button>
-          </Link>
-
           <Link to="/events" className="inline-block">
             <Button variant="secondary" size="lg" className="px-12">
               <CalendarDays className="w-5 h-5" />
@@ -63,25 +56,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="mt-16 animate-fade-in stagger-2">
-          <div className="rounded-2xl border border-border bg-surface p-8 shadow-sm">
-            <div className="flex items-center justify-between gap-6">
-              <div className="space-y-2">
-                <h2 className="text-2xl font-semibold text-text-primary">Live Events From The Database</h2>
-                <p className="text-base text-text-secondary max-w-2xl">
-                  Browse all created events, open their dashboards, or jump straight into the join flow.
-                </p>
-              </div>
-
-              <Link to="/events">
-                <Button>
-                  <CalendarDays className="w-5 h-5" />
-                  Browse Events
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
+       
       </div>
     </div>
   )

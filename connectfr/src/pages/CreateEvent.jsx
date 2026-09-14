@@ -56,7 +56,7 @@ export default function CreateEvent() {
   }
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/join?code=${event.code}`)
+    navigator.clipboard.writeText(`${window.location.origin}/events/${event.id}/details`)
   }
 
   const handleFileSelect = (e) => {
@@ -290,7 +290,7 @@ export default function CreateEvent() {
           </Card>
 
           <div className="flex justify-center">
-            <QRCode value={`${window.location.origin}/join?code=${event.code}`} size={240} />
+            <QRCode value={`${window.location.origin}/events/${event.id}/details`} size={240} />
           </div>
 
           <div className="flex gap-4">

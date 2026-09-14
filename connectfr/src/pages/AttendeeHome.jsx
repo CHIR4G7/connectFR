@@ -100,14 +100,14 @@ export default function AttendeeHome() {
           </Card>
         </Link>
 
-        <Link to="/profile">
+        <Link to="/profile/complete">
           <Card hover className="flex items-center gap-5 p-6">
             <div className="w-14 h-14 rounded-xl bg-success/10 flex items-center justify-center">
               <Sparkles className="w-7 h-7 text-success" />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-lg text-text-primary">AI Profile</h3>
-              <p className="text-sm text-text-secondary">View your profile</p>
+              <h3 className="font-semibold text-lg text-text-primary">My Profile</h3>
+              <p className="text-sm text-text-secondary">Edit your details</p>
             </div>
             <ChevronRight className="w-6 h-6 text-text-secondary" />
           </Card>
@@ -171,8 +171,8 @@ export default function AttendeeHome() {
 
               <div className="flex items-center justify-between text-sm text-text-secondary">
                 <span>Event Code: {availableEvent.code}</span>
-                <Link to={`/join?code=${availableEvent.code}`} className="text-primary font-medium">
-                  Join Event
+                <Link to={`/events/${availableEvent.id}/details`} className="text-primary font-medium">
+                  View Event
                 </Link>
               </div>
             </Card>
